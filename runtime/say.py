@@ -24,17 +24,15 @@ from ctypes import wintypes
 RETRY = 3
 FPS = 30.0
 
-# ── 火山（Volcengine）语音 2.0 后端（可选，配置存在就用它；失败自动退回 edge-tts）──
-# 皮套嘴型参数名：不同模型可能用别的名字，可用环境变量覆盖。
-MOUTH_PARAM = os.environ.get("DSH_WHALE_LIVE_MOUTH_PARAM", "MouthOpen")
-SMILE_PARAM = os.environ.get("DSH_WHALE_LIVE_SMILE_PARAM", "MouthSmile")
-
-VOLC_DEFAULT_CONFIG = os.environ.get("DSH_WHALE_LIVE_VOLC", os.path.join(os.path.expanduser("~"), ".dsh", "whale-live", "volc.json"))
+# ── 火山引擎语音 2.0 后端（可选，配置存在就用它；失败自动退回 edge-tts）──
+VOLC_DEFAULT_CONFIG = ""
 VOLC_URL = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
 
 
 def volc_config(path=""):
     p = path or os.environ.get("VOLC_VOICE_CONFIG") or VOLC_DEFAULT_CONFIG
+    if not p:
+        return None
     try:
         with open(p, "r", encoding="utf-8") as f:
             cfg = json.load(f)
@@ -263,7 +261,7 @@ class Mouth:
         if idx >= len(self.frames):
             return
         try:
-            self.vts.inject({MOUTH_PARAM: self.frames[idx]})
+            self.vts.inject({"MouthOpen": self.frames[idx]})
         except Exception as exc:  # noqa: BLE001
             self.error = str(exc)[:200]
             self.vts = None
@@ -272,7 +270,7 @@ class Mouth:
         if self.vts is None:
             return
         try:
-            self.vts.inject({MOUTH_PARAM: 0.0, SMILE_PARAM: 0.0})
+            self.vts.inject({"MouthOpen": 0.0, "MouthSmile": 0.0})
         except Exception:
             pass
 

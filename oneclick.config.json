@@ -1,0 +1,77 @@
+{
+  "name": "dsh-whale-live",
+  "version": "0.3.4",
+  "title": "鲸鱼直播台",
+  "summary": "把 B 站直播的场次、弹幕、语音和皮套收进一个 DSH 插件：左侧栏面板 + 两个工具，负责开播、听弹幕、edge-tts 说话、架设备与自检。",
+  "capabilities": [
+    "左侧栏面板：本场状态、开播/下播、闭嘴、皮套、刷新；准备页可架设备、自检、开关蹲点；入忆候选页可销账/退回。",
+    "whale_live：open / listen / note / close / propose / memory_list / commit / reject / avatar / vts / stage / diagnose / read / status / watch。",
+    "whale_say：edge-tts 合成 + Windows MCI 播放，可掐断、可查状态；配置 vtubeDir 后同步推 VTS 嘴型。",
+    "场次落盘：场次/<id>/meta.json、直播.jsonl、会话.md；角色卡与观众观察笔记放在 dataDir。",
+    "架设备：按路径拉起 VTube Studio / OBS / 直播间页面；只准备，不开始推流。",
+    "自检：数据目录、Python/edge-tts、B 站凭据、直播间、VTS、嘴型驱动、OBS、直播姬逐项报告。"
+  ],
+  "limits": [
+    "只支持 Windows（win32）：依赖 cmd.exe、tasklist、Windows MCI。",
+    "说话要本机 Python + edge-tts；edge-tts 联网到微软语音服务，离线时 whale_say 会失败。",
+    "皮套要 VTube Studio（Steam App 1325860）并开启 8001 插件 API；嘴型/热键/表情还要 vtubeDir 指向含 vts_client.py、vts_speak.py 的目录，本包不自带这两个脚本。",
+    "OBS / 直播姬可选：插件只拉起 OBS，不点开始推流；直播姬需要管理员权限，插件只检测、不自动拉起。",
+    "没开播时 listen 收不到弹幕：等满时间返回空，接口报错会在结果里说明；open 只建本地场次，不会替你开播。",
+    "B 站公开弹幕接口，可不填 credentialFile；填了 cookie 才能准确标记自己发的弹幕。",
+    "插件本身不读摄像头、麦克风；OBS 或直播姬采集时由它们自己申请系统权限。",
+    "安装或升级后必须重启 DSH。",
+    "面板 API 只接受本机回环的同源请求，并要求 x-whale-live 请求头。"
+  ],
+  "coworkers": [
+    {
+      "plugin": "dsh-cortex-memory",
+      "why": "下播后 propose 排队 → cortex_write 写长期记忆 → commit 销账；直播内容不会自己进 cortex。"
+    },
+    {
+      "plugin": "dsh-shiori-shore",
+      "why": "shore_live_room 先确认直播间是否在播、标题和人气，再决定 open/listen；shore_login 可检查 B 站登录。"
+    },
+    {
+      "plugin": "dsh-whale-sight",
+      "why": "OBS 录播用 watch_video 抽帧回看，挑值得写进本场记录或入忆候选的片段。"
+    }
+  ],
+  "engines": [
+    {
+      "name": "Python 3.9+ 与 edge-tts",
+      "why": "whale_say 调 runtime/say.py 合成语音；edge-tts 需要联网到微软语音服务。",
+      "install": "winget install Python.Python.3.12\npython -m pip install edge-tts\n# 然后把 pythonPath 指向这个 python.exe"
+    },
+    {
+      "name": "VTube Studio",
+      "why": "皮套与嘴型；插件通过 8001 端口调用 VTS 插件 API。",
+      "install": "Steam 商店页 https://store.steampowered.com/app/1325860/VTube_Studio/\n安装后在 VTS 设置里开启「插件 API」（端口 8001）"
+    },
+    {
+      "name": "OBS Studio",
+      "why": "推流和录制；插件只负责拉起，不开始推流。",
+      "install": "winget install OBSProject.OBSStudio\n或从 https://obsproject.com/download 下载"
+    },
+    {
+      "name": "哔哩哔哩直播姬（可选）",
+      "why": "如果你用直播姬推流；它需要管理员权限，插件只检测进程，不自动拉起。",
+      "install": "https://live.bilibili.com/livehime\n安装后把 livehimePath 指向 livehime.exe"
+    },
+    {
+      "name": "B 站直播账号（前置条件）",
+      "why": "弹幕和房间信息来自 B 站直播；开播本身要在 B 站完成。",
+      "install": "打开 https://live.bilibili.com/ ，按 B 站要求完成实名与开播准备"
+    }
+  ],
+  "next": "重启 DSH 后先调 whale_live action=diagnose 看缺什么；填好 roomId 和 pythonPath 后 action=open 开一场，再 action=listen 听弹幕。",
+  "tools": [
+    {
+      "name": "whale_live",
+      "what": "直播台主工具：开播/接场、听弹幕、记事、下播、入忆候选、皮套、架设备、自检、翻文件、看状态、蹲点。"
+    },
+    {
+      "name": "whale_say",
+      "what": "用 edge-tts 念一句话；say / stop / status，默认打断上一句。"
+    }
+  ]
+}
